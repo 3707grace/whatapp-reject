@@ -1,0 +1,42 @@
+const { Client, LocalAuth } = require('whatsapp-web.js');
+const qrcode = require('qrcode-terminal');
+
+const client = new Client({
+    // 使用 LocalAuth 保存登入 Token，避免重啟後失效
+    authStrategy: new LocalAuth(),
+    puppeteer: {
+        headless: true,
+        // 雲端環境（如 Docker / Render）必備參數
+        args: [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-accelerated-2d-canvas',
+            '--no-first-run',
+            '--no-zygote',
+            '--single-process',
+            '--disable-gpu'
+        ],
+    }
+});
+
+client.on('qr', (qr) => {
+    console.log('請用 WhatsApp 掃描此 QR Code：');
+    // 在 Server 部署日誌 (Logs) 中輸出文字版 QR Code
+    qrcode.generate(qr, { small: true });
+});
+
+client.on('ready', () => {
+    console.log('WhatsApp 控制腳本已成功連線並運作中！');
+});
+
+client.on('group_join', async (notification) => {
+    const targetAdmin = '85212345678@c.us'; // 目標號碼
+    if (notification.author === targetAdmin) {
+        const chat = await notification.getChat();
+        await chat.leave();
+        console.log(`已自動退出群組: ${chat.name}`);
+    }
+});
+
+client.initialize();
